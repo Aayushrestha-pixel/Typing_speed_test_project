@@ -1,0 +1,136 @@
+{% extends 'typingtest/base.html' %}
+
+{% block extra_css %}
+<style>
+    .history-container {
+        background: white;
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin: 2rem auto;
+        max-width: 1000px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        animation: fadeIn 0.6s ease-out;
+    }
+
+    .history-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .history-header h1 {
+        color: #667eea;
+        font-size: 2.5rem;
+    }
+
+    .history-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .history-table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+    }
+
+    .history-table th:first-child {
+        border-top-left-radius: 10px;
+    }
+
+    .history-table th:last-child {
+        border-top-right-radius: 10px;
+    }
+
+    .history-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .history-table tr:hover {
+        background: #f8f9fa;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .badge-easy {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .badge-medium {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .badge-hard {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .badge-expert {
+        background: #fce7f3;
+        color: #9f1239;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 3rem;
+        color: #666;
+    }
+
+    .no-results a {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <div class="history-header">
+        <h1>📚 Your Test History</h1>
+    </div>
+
+    {% if results %}
+    <table class="history-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Difficulty</th>
+                <th>Time</th>
+                <th>WPM</th>
+                <th>Accuracy</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for result in results %}
+            <tr>
+                <td>{{ result.created_at|date:"M d, Y H:i" }}</td>
+                <td>
+                    <span class="badge badge-{{ result.difficulty }}">
+                        {{ result.difficulty|title }}
+                    </span>
+                </td>
+                <td>{{ result.time_limit }}s</td>
+                <td><strong>{{ result.wpm|floatformat:0 }}</strong> WPM</td>
+                <td>{{ result.accuracy|floatformat:1 }}%</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="no-results">
+        <p>No test results yet. <a href="{% url 'typingtest:home' %}">Take your first test!</a></p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

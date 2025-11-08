@@ -1,0 +1,246 @@
+{% extends 'typingtest/base.html' %}
+
+{% block extra_css %}
+<style>
+    .results-container {
+        background: white;
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin: 2rem auto;
+        max-width: 1000px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        animation: fadeIn 0.6s ease-out;
+    }
+
+    .results-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .results-header h1 {
+        color: #667eea;
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .main-stat {
+        text-align: center;
+        padding: 2rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+    }
+
+    .main-stat-value {
+        font-size: 4rem;
+        font-weight: bold;
+        margin-bottom: 0.5rem;
+    }
+
+    .main-stat-label {
+        font-size: 1.2rem;
+        opacity: 0.9;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-radius: 15px;
+        text-align: center;
+        transition: transform 0.3s;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stat-card-value {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #667eea;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-card-label {
+        color: #666;
+        font-size: 0.9rem;
+    }
+
+    .feedback-box {
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        padding: 1.5rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        border-left: 5px solid #f59e0b;
+    }
+
+    .feedback-box h3 {
+        color: #92400e;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .feedback-box p {
+        color: #78350f;
+        line-height: 1.6;
+    }
+
+    .chart-container {
+        margin: 2rem 0;
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-radius: 15px;
+    }
+
+    .chart-container h3 {
+        margin-bottom: 1rem;
+        color: #333;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 2rem;
+    }
+
+    .btn {
+        padding: 1rem 2rem;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+    }
+
+    .btn-secondary {
+        background: white;
+        color: #667eea;
+        border: 2px solid #667eea;
+    }
+
+    .btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    canvas {
+        max-height: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="results-container">
+    <div class="results-header">
+        <h1>🎉 Test Complete!</h1>
+        <p>{{ result.difficulty|title }} Level • {{ result.time_limit }} seconds</p>
+    </div>
+
+    <div class="main-stat">
+        <div class="main-stat-value">{{ result.wpm|floatformat:0 }}</div>
+        <div class="main-stat-label">Words Per Minute</div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-card-value">{{ result.accuracy|floatformat:1 }}%</div>
+            <div class="stat-card-label">Accuracy</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-value">{{ result.correct_words }}</div>
+            <div class="stat-card-label">Correct Words</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-value">{{ result.incorrect_words }}</div>
+            <div class="stat-card-label">Incorrect Words</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-value">{{ result.correct_characters }}</div>
+            <div class="stat-card-label">Correct Characters</div>
+        </div>
+    </div>
+
+    {% if result.ai_feedback %}
+    <div class="feedback-box">
+        <h3>🤖 AI Feedback</h3>
+        <p>{{ result.ai_feedback }}</p>
+    </div>
+    {% endif %}
+
+    <div class="chart-container">
+        <h3>📊 Progress Over Time</h3>
+        <canvas id="progressChart"></canvas>
+    </div>
+
+    <div class="action-buttons">
+        <a href="{% url 'typingtest:home' %}" class="btn btn-primary">Take Another Test</a>
+        <a href="{% url 'typingtest:history' %}" class="btn btn-secondary">View History</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const chartData = {{ chart_data|safe }};
+    
+    const ctx = document.getElementById('progressChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartData.labels,
+            datasets: [
+                {
+                    label: 'WPM',
+                    data: chartData.wpm_data,
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Accuracy %',
+                    data: chartData.accuracy_data,
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

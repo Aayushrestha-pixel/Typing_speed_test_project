@@ -1,0 +1,320 @@
+{% extends 'typingtest/base.html' %}
+
+{% block extra_css %}
+<style>
+    .test-container {
+        background: white;
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin: 2rem auto;
+        max-width: 900px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        animation: fadeIn 0.6s ease-out;
+    }
+
+    .stats-bar {
+        display: flex;
+        justify-content: space-around;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+        border-radius: 15px;
+    }
+
+    .stat {
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #667eea;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        color: #666;
+        margin-top: 0.3rem;
+    }
+
+    .text-display {
+        background: #f8f9fa;
+        padding: 2rem;
+        border-radius: 15px;
+        font-size: 1.5rem;
+        line-height: 2;
+        margin-bottom: 1.5rem;
+        font-family: 'Courier New', monospace;
+        letter-spacing: 1px;
+    }
+
+    .char {
+        position: relative;
+    }
+
+    .char.correct {
+        color: #10b981;
+    }
+
+    .char.incorrect {
+        color: #ef4444;
+        background: #fee;
+    }
+
+    .char.current {
+        background: #667eea;
+        color: white;
+        animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+        0%, 50%, 100% { opacity: 1; }
+        25%, 75% { opacity: 0.5; }
+    }
+
+    #userInput {
+        width: 100%;
+        padding: 1.5rem;
+        font-size: 1.5rem;
+        border: 3px solid #667eea;
+        border-radius: 15px;
+        font-family: 'Courier New', monospace;
+        transition: all 0.3s;
+    }
+
+    #userInput:focus {
+        outline: none;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+    }
+
+    #userInput:disabled {
+        background: #f0f0f0;
+        cursor: not-allowed;
+    }
+
+    .message {
+        text-align: center;
+        padding: 1rem;
+        margin-top: 1rem;
+        border-radius: 10px;
+        font-weight: 600;
+    }
+
+    .message.waiting {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .message.testing {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .message.finished {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .progress-bar {
+        width: 100%;
+        height: 8px;
+        background: #e5e7eb;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        transition: width 0.3s;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="test-container">
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+    </div>
+
+    <div class="stats-bar">
+        <div class="stat">
+            <div class="stat-value" id="timer">{{ time_limit }}</div>
+            <div class="stat-label">Seconds</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="wpm">0</div>
+            <div class="stat-label">WPM</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="accuracy">100</div>
+            <div class="stat-label">Accuracy %</div>
+        </div>
+    </div>
+
+    <div class="text-display" id="textDisplay"></div>
+
+    <input 
+        type="text" 
+        id="userInput" 
+        placeholder="Click here and start typing..."
+        autocomplete="off"
+        spellcheck="false"
+    >
+
+    <div class="message waiting" id="message">
+        Click on the input box and start typing to begin!
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const testText = "{{ test_text|escapejs }}";
+    const timeLimit = {{ time_limit }};
+    const difficulty = "{{ difficulty }}";
+    
+    let timer = timeLimit;
+    let timerInterval;
+    let startTime;
+    let isTestStarted = false;
+    let isTestFinished = false;
+    
+    const textDisplay = document.getElementById('textDisplay');
+    const userInput = document.getElementById('userInput');
+    const timerDisplay = document.getElementById('timer');
+    const wpmDisplay = document.getElementById('wpm');
+    const accuracyDisplay = document.getElementById('accuracy');
+    const messageBox = document.getElementById('message');
+    const progressBar = document.getElementById('progressBar');
+    
+    // Initialize text display
+    function initTextDisplay() {
+        textDisplay.innerHTML = testText.split('').map((char, idx) => 
+            `<span class="char ${idx === 0 ? 'current' : ''}" data-idx="${idx}">${char}</span>`
+        ).join('');
+    }
+    
+    initTextDisplay();
+    
+    // Start test
+    userInput.addEventListener('input', function() {
+        if (!isTestStarted && !isTestFinished) {
+            startTest();
+        }
+        if (!isTestFinished) {
+            checkInput();
+        }
+    });
+    
+    function startTest() {
+        isTestStarted = true;
+        startTime = Date.now();
+        messageBox.className = 'message testing';
+        messageBox.textContent = 'Test in progress... Keep typing!';
+        
+        timerInterval = setInterval(() => {
+            timer--;
+            timerDisplay.textContent = timer;
+            
+            const progress = ((timeLimit - timer) / timeLimit) * 100;
+            progressBar.style.width = progress + '%';
+            
+            if (timer <= 0) {
+                endTest();
+            }
+        }, 1000);
+    }
+    
+    function checkInput() {
+        const userText = userInput.value;
+        const chars = document.querySelectorAll('.char');
+        
+        let correctChars = 0;
+        let totalTyped = userText.length;
+        
+        chars.forEach((char, idx) => {
+            char.classList.remove('correct', 'incorrect', 'current');
+            
+            if (idx < userText.length) {
+                if (userText[idx] === testText[idx]) {
+                    char.classList.add('correct');
+                    correctChars++;
+                } else {
+                    char.classList.add('incorrect');
+                }
+            } else if (idx === userText.length) {
+                char.classList.add('current');
+            }
+        });
+        
+        // Calculate WPM
+        const timeElapsed = (Date.now() - startTime) / 1000 / 60; // in minutes
+        const wordsTyped = correctChars / 5;
+        const wpm = Math.round(wordsTyped / timeElapsed) || 0;
+        wpmDisplay.textContent = wpm;
+        
+        // Calculate accuracy
+        const accuracy = totalTyped > 0 ? Math.round((correctChars / totalTyped) * 100) : 100;
+        accuracyDisplay.textContent = accuracy;
+        
+        // Check if test completed
+        if (userText === testText) {
+            endTest();
+        }
+    }
+    
+    function endTest() {
+        isTestFinished = true;
+        clearInterval(timerInterval);
+        userInput.disabled = true;
+        
+        messageBox.className = 'message finished';
+        messageBox.textContent = 'Test completed! Calculating results...';
+        
+        // Calculate final stats
+        const userText = userInput.value;
+        const correctChars = userText.split('').filter((char, idx) => char === testText[idx]).length;
+        const totalTyped = userText.length;
+        const accuracy = totalTyped > 0 ? (correctChars / totalTyped) * 100 : 0;
+        
+        const timeElapsed = (Date.now() - startTime) / 1000 / 60;
+        const wordsTyped = correctChars / 5;
+        const wpm = wordsTyped / timeElapsed;
+        
+        const words = testText.split(' ');
+        const userWords = userText.split(' ');
+        const correctWords = words.filter((word, idx) => word === userWords[idx]).length;
+        
+        // Save results
+        saveResults({
+            wpm: wpm.toFixed(2),
+            accuracy: accuracy.toFixed(2),
+            difficulty: difficulty,
+            time_limit: timeLimit,
+            total_words: words.length,
+            correct_words: correctWords,
+            incorrect_words: words.length - correctWords,
+            total_characters: testText.length,
+            correct_characters: correctChars
+        });
+    }
+    
+    function saveResults(data) {
+        fetch("{% url 'typingtest:save_result' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                window.location.href = `/results/${result.result_id}/`;
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends 'typingtest/base.html' %}
+
+{% block extra_css %}
+<style>
+    .hero {
+        text-align: center;
+        padding: 3rem 0;
+        color: white;
+    }
+
+    .hero h1 {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        animation: fadeIn 0.8s ease-out;
+    }
+
+    .hero p {
+        font-size: 1.2rem;
+        opacity: 0.9;
+        animation: fadeIn 1s ease-out;
+    }
+
+    .settings-card {
+        background: white;
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin: 2rem auto;
+        max-width: 600px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        animation: fadeIn 1.2s ease-out;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #555;
+    }
+
+    .btn-group {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+        gap: 0.5rem;
+    }
+
+    .btn {
+        padding: 0.8rem 1.5rem;
+        border: 2px solid #667eea;
+        background: white;
+        color: #667eea;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 1rem;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .btn:hover {
+        background: #667eea;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn.active {
+        background: #667eea;
+        color: white;
+    }
+
+    .btn-start {
+        width: 100%;
+        padding: 1rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 1rem;
+        transition: all 0.3s;
+    }
+
+    .btn-start:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    textarea {
+        width: 100%;
+        padding: 1rem;
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        font-size: 1rem;
+        resize: vertical;
+        min-height: 100px;
+        transition: border-color 0.3s;
+    }
+
+    textarea:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+
+    .checkbox-container {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .checkbox-container input {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero fade-in">
+    <h1>🚀 Test Your Typing Speed</h1>
+    <p>Improve your typing skills with real-time feedback and AI-powered insights</p>
+</div>
+
+<div class="settings-card fade-in">
+    <form id="testForm" method="GET" action="{% url 'typingtest:test' %}">
+        <div class="form-group">
+            <label>Difficulty Level</label>
+            <div class="btn-group">
+                <button type="button" class="btn difficulty-btn active" data-value="easy">Easy</button>
+                <button type="button" class="btn difficulty-btn" data-value="medium">Medium</button>
+                <button type="button" class="btn difficulty-btn" data-value="hard">Hard</button>
+                <button type="button" class="btn difficulty-btn" data-value="expert">Expert</button>
+            </div>
+            <input type="hidden" name="difficulty" id="difficulty" value="easy">
+        </div>
+
+        <div class="form-group">
+            <label>Test Duration</label>
+            <div class="btn-group">
+                <button type="button" class="btn time-btn active" data-value="15">15s</button>
+                <button type="button" class="btn time-btn" data-value="30">30s</button>
+                <button type="button" class="btn time-btn" data-value="60">60s</button>
+            </div>
+            <input type="hidden" name="time" id="time" value="15">
+        </div>
+
+        <div class="form-group">
+            <div class="checkbox-container">
+                <input type="checkbox" id="customTextToggle">
+                <label for="customTextToggle" style="margin: 0;">Use Custom Text</label>
+            </div>
+        </div>
+
+        <div class="form-group" id="customTextGroup" style="display: none;">
+            <label>Your Custom Text</label>
+            <textarea name="custom_text" id="customText" placeholder="Enter your own text to practice..."></textarea>
+        </div>
+
+        <button type="submit" class="btn-start">Start Test →</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Difficulty selection
+    document.querySelectorAll('.difficulty-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            document.getElementById('difficulty').value = this.dataset.value;
+        });
+    });
+
+    // Time selection
+    document.querySelectorAll('.time-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            document.getElementById('time').value = this.dataset.value;
+        });
+    });
+
+    // Custom text toggle
+    document.getElementById('customTextToggle').addEventListener('change', function() {
+        const customTextGroup = document.getElementById('customTextGroup');
+        customTextGroup.style.display = this.checked ? 'block' : 'none';
+    });
+</script>
+{% endblock %}
